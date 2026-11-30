@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="tr" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f5f6f8" id="themeColorMeta">
+<title>İlmühaber Studio</title>
+<script>
+/* Tema: ana sayfadaki 'emv' anahtarını kullanır, yoksa sistem temasına uyar */
+(function(){var t=null;try{t=localStorage.getItem('emv')}catch(e){}
+if(t!=='dark'&&t!=='light')t=matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light';
+document.documentElement.setAttribute('data-theme',t);
+document.getElementById('themeColorMeta').content=t==='dark'?'#0d0f13':'#f5f6f8'})();
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/docx@8.2.2/build/index.umd.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/FileSaver.js/2.0.5/FileSaver.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f5f6f8;--card:#fff;--ink:#14161a;--mut:#667085;--line:#e4e7ec;--field:#f9fafb;--acc:#2563eb;--accs:#e8effd;--ok:#12a36b;--oks:#dcf5ea;--err:#dc3545;--warn:#b45309;--warns:#fef3c7;color-scheme:light}
+:root[data-theme="dark"]{--bg:#0d0f13;--card:#161a21;--ink:#eef0f4;--mut:#98a2b3;--line:#262c36;--field:#1b2029;--acc:#5b8def;--accs:#18233d;--ok:#3ccf91;--oks:#12332a;--err:#ff6b78;--warn:#f5b44a;--warns:#3a2d12;color-scheme:dark}
+*{box-sizing:border-box;margin:0}
+body{transition:background .35s,color .35s;background:var(--bg);color:var(--ink);font:15px/1.55 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+header{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 85%,transparent);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+.bar{max-width:780px;margin:auto;padding:12px 18px;display:flex;align-items:center;gap:12px}
+.mark{width:36px;height:36px;border-radius:10px;background:var(--acc);color:#fff;display:grid;place-items:center;font-weight:700}
+.bar b{font-size:16px}.bar small{display:block;color:var(--mut);font-size:12px;line-height:1.2}
+.home{margin-left:auto;display:inline-flex;align-items:center;gap:7px;height:38px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:13.5px;font-weight:600;text-decoration:none;white-space:nowrap}
+.home:hover{border-color:var(--acc);color:var(--acc)}.home svg{flex:none}
+.tog{width:50px;height:28px;background:var(--card);border:1px solid var(--line);border-radius:100px;cursor:pointer;display:flex;align-items:center;padding:4px;flex-shrink:0;touch-action:manipulation}
+.knob{width:18px;height:18px;border-radius:50%;background:var(--acc);display:flex;align-items:center;justify-content:center;font-size:9px;transition:transform .3s cubic-bezier(.34,1.56,.64,1);pointer-events:none}
+[data-theme="dark"] .knob{transform:translateX(22px)}
+.knob.spin{animation:kspin .7s cubic-bezier(.34,1.56,.64,1)}
+@keyframes kspin{from{rotate:-200deg;scale:.3}to{rotate:0deg;scale:1}}
+@media(max-width:699px){.tog{width:54px;height:32px}.knob{width:20px;height:20px}[data-theme="dark"] .knob{transform:translateX(22px)}}
+@media(max-width:400px){.home span{display:none}.home{padding:0 11px}}
+::view-transition-old(root),::view-transition-new(root){animation:none;mix-blend-mode:normal}
+::view-transition-old(root){z-index:1}::view-transition-new(root){z-index:2}
+.theme-vt *,.theme-vt *::before,.theme-vt *::after{transition:none!important}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+main{max-width:780px;margin:auto;padding:22px 18px 48px;display:grid;gap:14px}
+h1{font-size:clamp(24px,5vw,32px);letter-spacing:-.8px;line-height:1.2}.lead{color:var(--mut);margin-top:6px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px}.card.done{border-color:var(--ok)}
+.head{display:flex;gap:12px;align-items:center;margin-bottom:14px}
+.num{width:30px;height:30px;border-radius:9px;background:var(--accs);color:var(--acc);display:grid;place-items:center;font-weight:700;font-size:13px;flex:none}
+.done .num{background:var(--oks);color:var(--ok)}
+.head h2{font-size:16px}.head p{font-size:12.5px;color:var(--mut)}
+.drop{position:relative;display:block;border:2px dashed var(--line);border-radius:12px;background:var(--field);padding:20px 14px;text-align:center;cursor:pointer}
+.drop:hover,.drop.over{border-color:var(--acc);background:var(--accs)}.drop.ok{border:2px solid var(--ok);background:var(--oks)}
+.drop input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+.drop b{display:block;font-size:14px}.drop span{font-size:12.5px;color:var(--mut)}
+.st{margin-top:10px;font-size:12.5px;font-weight:600}.st.ok{color:var(--ok)}.st.err{color:var(--err)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}.full{grid-column:1/-1}
+@media(max-width:520px){.grid{grid-template-columns:1fr}}
+label{display:block;font-size:11.5px;font-weight:600;color:var(--mut);margin-bottom:5px;text-transform:uppercase;letter-spacing:.4px}
+input[type=text],select{width:100%;height:44px;border:1px solid var(--line);border-radius:10px;background:var(--field);color:var(--ink);font:inherit;font-size:16px;padding:0 12px;outline:none}
+input:focus,select:focus{border-color:var(--acc);box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 22%,transparent)}
+.tbl{overflow-x:auto;border:1px solid var(--line);border-radius:10px;margin-top:14px}
+table{border-collapse:collapse;width:100%;font-size:12.5px}
+th,td{padding:8px 11px;text-align:left;white-space:nowrap;border-bottom:1px solid var(--line)}th{color:var(--mut);background:var(--field)}tr:last-child td{border:0}
+.foot{padding:7px 11px;color:var(--mut);font-size:12px;border-top:1px solid var(--line)}
+.seg{display:grid;grid-template-columns:1fr 1fr;background:var(--field);border:1px solid var(--line);border-radius:12px;padding:4px;gap:4px;margin-top:6px}
+.seg button{border:0;background:none;color:var(--mut);font:inherit;font-weight:600;font-size:14px;padding:10px;border-radius:9px;cursor:pointer}
+.seg button.on{background:var(--card);color:var(--acc);box-shadow:0 1px 3px rgba(0,0,0,.15)}
+.hint{font-size:12.5px;color:var(--mut);margin-top:10px}
+.pc{border:1px solid var(--line);border-radius:12px;margin-top:10px;background:var(--field)}
+.pc.off{opacity:.55}
+.ph{display:flex;align-items:center;gap:10px;padding:10px 12px}
+.ph input[type=checkbox]{width:20px;height:20px;accent-color:var(--acc);flex:none}
+.pt{flex:1;min-width:0}.pt b{display:block;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pt small{color:var(--mut);font-size:12px}
+.bd{font-size:11.5px;font-weight:700;border-radius:20px;padding:3px 9px;background:var(--line);color:var(--mut);white-space:nowrap}.bd.has{background:var(--warns);color:var(--warn)}
+.tg{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;padding:6px 11px;font:inherit;font-size:13px;cursor:pointer}
+.pb{padding:0 12px 12px;display:grid;gap:8px}
+.chip{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:8px 10px}
+.chip label.c{display:flex;align-items:center;gap:9px;margin:0;text-transform:none;letter-spacing:0;font-size:14px;font-weight:500;color:var(--ink);cursor:pointer}
+.chip input[type=checkbox]{width:18px;height:18px;accent-color:var(--acc)}
+.chip input[type=text]{margin-top:8px;height:40px}
+.sm{border:0;background:var(--accs);color:var(--acc);border-radius:8px;padding:9px 12px;font:inherit;font-size:13px;font-weight:600;cursor:pointer}
+.prev{margin-top:16px;border:1px solid var(--line);border-radius:12px;background:var(--field);padding:14px 16px;font:13.5px/1.7 "Times New Roman",Georgia,serif;text-align:justify}
+.prev p{margin-top:8px;text-indent:1.4em}.prev p.li{text-indent:0;padding-left:1.6em}.prev p:first-of-type{margin:0;text-indent:1.4em}
+.btn{width:100%;height:52px;border:0;border-radius:12px;background:var(--acc);color:#fff;font:inherit;font-weight:600;font-size:15px;cursor:pointer;margin-top:16px}
+.btn:disabled{opacity:.5}.btn.ghost{background:var(--accs);color:var(--acc);height:44px;margin-top:10px}
+.files{display:grid;gap:8px;margin-top:12px}
+.file{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--field)}
+.file span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px}
+.file button{border:0;background:var(--acc);color:#fff;border-radius:8px;padding:7px 14px;font:inherit;font-size:13px;font-weight:600;cursor:pointer}
+#toasts{position:fixed;left:0;right:0;bottom:calc(16px + env(safe-area-inset-bottom,0px));display:grid;gap:8px;justify-items:center;padding:0 16px;pointer-events:none;z-index:20}
+.toast{background:var(--ink);color:var(--bg);padding:11px 16px;border-radius:12px;font-size:13.5px;max-width:420px;box-shadow:0 8px 28px rgba(0,0,0,.25)}.toast.err{background:var(--err);color:#fff}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header><div class="bar"><div class="mark">İ</div><div><b>İlmühaber Studio</b><small>TKBİS+ · Tapu Modülü</small></div><a class="home" href="https://emvalis.github.io/" aria-label="Ana Sayfa"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg><span>Ana Sayfa</span></a>
+<div class="tog" id="tog" role="switch" aria-label="Tema değiştir" tabindex="0"><div class="knob" id="knob">☀️</div></div></div></header>
+<main>
+  <section><h1>İlmühaberi dakikalar içinde hazırla</h1><p class="lead">Nüfus kaydı ve Excel’i yükle, genel metin ya da parsel bazlı gelişmiş metinle Word belgesini oluştur.</p></section>
+
+  <section class="card" id="c1">
+    <div class="head"><div class="num">1</div><div><h2>Nüfus kayıt örneği</h2><p>e-Devlet → Nüfus Kayıt Örneği (Tapu ve Kadastro amaçlı). İsteğe bağlı.</p></div></div>
+    <label class="drop" id="pdfZone"><input type="file" id="pdfIn" accept=".pdf"><b>PDF seç veya sürükle</b><span>KisiKayitOrnek.pdf</span></label>
+    <div class="st" id="pdfSt"></div>
+    <div class="grid">
+      <div class="full"><label for="f_ad">Ad Soyad</label><input type="text" id="f_ad" autocomplete="off"></div>
+      <div><label for="f_baba">Baba adı</label><input type="text" id="f_baba"></div>
+      <div><label for="f_anne">Anne adı</label><input type="text" id="f_anne"></div>
+      <div><label for="f_dogum">Doğum tarihi</label><input type="text" id="f_dogum" inputmode="numeric" placeholder="20.4.2000"></div>
+      <div><label for="f_tc">T.C. kimlik no</label><input type="text" id="f_tc" maxlength="11" inputmode="numeric"></div>
+      <div><label for="f_il">İl</label><input type="text" id="f_il"></div>
+      <div><label for="f_ilce">İlçe</label><input type="text" id="f_ilce"></div>
+      <div><label for="f_mah">Mahalle / Köy</label><input type="text" id="f_mah"></div>
+      <div><label for="f_cilt">Cilt no</label><input type="text" id="f_cilt" inputmode="numeric"></div>
+      <div><label for="f_sira">Aile sıra no</label><input type="text" id="f_sira" inputmode="numeric"></div>
+      <div><label for="f_cins">Cinsiyet</label><select id="f_cins"><option>Erkek</option><option>Kadın</option></select></div>
+      <div><label for="f_olum">Durum</label><select id="f_olum"><option>Hayatta</option><option>Ölü</option></select></div>
+      <div id="olumW" hidden><label for="f_olumT">Ölüm tarihi</label><input type="text" id="f_olumT" inputmode="numeric" placeholder="28.1.1992"></div>
+    </div>
+  </section>
+
+  <section class="card" id="c2">
+    <div class="head"><div class="num">2</div><div><h2>Özel sorgu Excel’i</h2><p>“TCKimlikNo” ve “Zemin Hisse Maliği” sütunları gerekir.</p></div></div>
+    <label class="drop" id="exZone"><input type="file" id="exIn" accept=".xlsx,.xls"><b>Excel seç veya sürükle</b><span>.xlsx / .xls</span></label>
+    <div class="st" id="exSt"></div>
+    <div id="malikW" hidden style="margin-top:14px"><label for="malik">Malik</label><select id="malik"></select></div>
+    <div id="exPrev"></div>
+  </section>
+
+  <section class="card" id="c3">
+    <div class="head"><div class="num">3</div><div><h2>Metin ve çıktı</h2><p>Tapu bilgileri, düzenleme biçimi ve imza adları.</p></div></div>
+    <label for="tapuDog">Tapu doğum tarihi (isteğe bağlı)</label>
+    <input type="text" id="tapuDog" placeholder="01/01/1960" maxlength="10" inputmode="numeric">
+    <label style="margin-top:14px">Düzenleme biçimi</label>
+    <div class="seg"><button id="mGen" class="on">Genel metin</button><button id="mAdv">Gelişmiş · parsel bazlı</button></div>
+    <p class="hint" id="mHint">Tüm parseller için tek, genel “eksik/hatalı kimlik” metni kullanılır.</p>
+    <div id="adv" hidden>
+      <p class="hint">Her parselde tapuda hatalı olan alanları işaretle; metin buna göre yazılır. Bir parseli kapsam dışı bırakmak için sol kutuyu kaldır.</p>
+      <div id="parcels"></div>
+    </div>
+    <div class="grid">
+      <div><label for="s_m">Muhtar</label><input type="text" id="s_m" placeholder="Ad Soyad"></div>
+      <div><label for="s_a1">Aza</label><input type="text" id="s_a1" placeholder="Ad Soyad"></div>
+      <div><label for="s_a2">Aza</label><input type="text" id="s_a2" placeholder="Ad Soyad"></div>
+    </div>
+    <label style="margin-top:16px">Metin önizleme</label>
+    <div class="prev" id="prev"><p>Excel yüklenince metin burada görünür.</p></div>
+    <button class="btn" id="gen">İlmühaber oluştur</button>
+    <div class="files" id="files"></div>
+    <button class="btn ghost" id="all" hidden>Tümünü indir</button>
+  </section>
+</main>
+<div id="toasts" aria-live="polite"></div>
+
+<script>
+pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+var $=function(i){return document.getElementById(i)};
+var esc=function(s){return String(s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})};
+var g=function(i){return $(i).value.trim()};
+
+var root=document.documentElement,knob=$("knob"),meta=$("themeColorMeta"),tog=$("tog");
+var reduce=matchMedia("(prefers-reduced-motion:reduce)").matches;
+function setTheme(t,save){root.setAttribute("data-theme",t);knob.textContent=t==="dark"?"🌙":"☀️";meta.content=t==="dark"?"#0d0f13":"#f5f6f8";if(save)try{localStorage.setItem("emv",t)}catch(e){}}
+setTheme(root.getAttribute("data-theme"));
+function toggleTheme(){
+  var next=root.dataset.theme==="dark"?"light":"dark",tg=tog.getBoundingClientRect();
+  var x=tg.left+tg.width/2,y=tg.top+tg.height/2,r=Math.hypot(Math.max(x,innerWidth-x),Math.max(y,innerHeight-y));
+  var apply=function(){setTheme(next,1);knob.classList.remove("spin");void knob.offsetWidth;knob.classList.add("spin")};
+  if(!document.startViewTransition||reduce){apply();return}
+  root.classList.add("theme-vt");
+  var vt=document.startViewTransition(apply);
+  vt.ready.then(function(){root.animate({clipPath:["circle(0px at "+x+"px "+y+"px)","circle("+r+"px at "+x+"px "+y+"px)"]},{duration:700,easing:"cubic-bezier(.65,0,.25,1)",pseudoElement:"::view-transition-new(root)"})}).catch(function(){});
+  vt.finished.finally(function(){root.classList.remove("theme-vt")});
+}
+tog.onclick=toggleTheme;
+tog.onkeydown=function(e){if(e.key==="Enter"||e.key===" "){e.preventDefault();toggleTheme()}};
+function toast(m,err){var e=document.createElement("div");e.className="toast"+(err?" err":"");e.textContent=m;$("toasts").appendChild(e);setTimeout(function(){e.remove()},4200)}
+function status(id,m,ok){var e=$(id);e.className="st "+(ok?"ok":"err");e.textContent=m}
+function setVal(id,v){if(v)$(id).value=v}
+function olumTog(){$("olumW").hidden=$("f_olum").value!=="Ölü"}
+$("f_olum").onchange=olumTog;
+
+[["pdfZone",function(f){handlePDF(f)}],["exZone",function(f){handleEx(f)}]].forEach(function(p){
+  var z=$(p[0]);
+  ["dragenter","dragover"].forEach(function(n){z.addEventListener(n,function(e){e.preventDefault();z.classList.add("over")})});
+  ["dragleave","drop"].forEach(function(n){z.addEventListener(n,function(){z.classList.remove("over")})});
+  z.addEventListener("drop",function(e){e.preventDefault();p[1](e.dataTransfer.files[0])});
+  z.querySelector("input").onchange=function(e){p[1](e.target.files[0]);e.target.value=""};
+});
+
+/* PDF */
+var SKIP=new Set(["İli","İlçesi","Mahalle/Köy","CiltNo","Aile","Sıra","No","BSN","Cinsiyet","Yakınlık","Derecesi","TCKimlikNo","Adı","Soyadı","Baba","Anne","Doğum","Yeri","ve","Medeni","Tescil","Nüfus","Olay","Bilgisi","Cüzdanı","Seri","Tarihi","Hali","Dini","TAPU","VE","KADASTRO","ÇALIŞMALARINDA","KULLANILMAK","ÜZERE","MERNİS","SİSTEMİNDEN","ALINMIŞTIR.","ALIMIŞTIR.","Kullanıcı:","Kendisi","Erkek","Kadın","/","Sayfa:"]);
+var DATE=/^\d{1,2}[./]\d{1,2}[./]\d{4}$/;
+async function handlePDF(file){
+  if(!file)return;status("pdfSt","Okunuyor…",1);
+  try{
+    if(file.size>10*1048576)throw new Error("Dosya 10 MB’tan büyük");
+    var pdf=await pdfjsLib.getDocument({data:await file.arrayBuffer()}).promise;
+    var ct=await(await pdf.getPage(1)).getTextContent();
+    var W=ct.items.filter(function(i){return i.str.trim()}).map(function(i){return{s:i.str.trim(),x:i.transform[4],y:i.transform[5]}});
+    var tcW=W.find(function(w){return /^\d{11}$/.test(w.s)});
+    if(!tcW)throw new Error("T.C. kimlik no bulunamadı; PDF doğru türde mi?");
+    var vx=tcW.x,ex=vx-45,ty=tcW.y;
+    var pick=function(y0,y1,rx,tx,f){return W.filter(function(w){return w.y>=y0&&w.y<y1&&Math.abs(w.x-rx)<=tx&&(!f||(!SKIP.has(w.s)&&!DATE.test(w.s)&&!/^\d+$/.test(w.s)&&!/^(Seri:|No:|Evlenme:|Boşanma:|Son|Geçerlilik|Tarih:|Kullanıcı:|Sayfa:|NÜFUS|KAYIT|ÖRNEĞİ)/.test(w.s)))}).sort(function(a,b){return b.y-a.y}).map(function(w){return w.s}).join(" ")};
+    var dW=W.find(function(w){return Math.abs(w.y-(ty+340))<=20&&Math.abs(w.x-vx)<=25&&DATE.test(w.s)});
+    var oW=W.find(function(w){return w.s.indexOf("Ölüm:")===0}),od="Hayatta",ot="";
+    if(oW){var m=oW.s.match(/Ölüm:([^-]+)-/);if(m&&m[1]!==".."&&/^\d/.test(m[1])&&oW.s.indexOf("Açık")<0){ot=m[1];od="Ölü"}}
+    setVal("f_tc",tcW.s);setVal("f_ad",[pick(ty+56,ty+86,vx,25),pick(ty+126,ty+156,vx,25)].filter(Boolean).join(" "));
+    setVal("f_baba",pick(ty+208,ty+238,vx,25));setVal("f_anne",pick(ty+261,ty+291,vx,25));setVal("f_dogum",dW?dW.s:"");
+    setVal("f_il",pick(60,140,ex,30,1));setVal("f_ilce",pick(230,305,ex,35,1).replace(/\bMerkez\b/g,"").trim());
+    setVal("f_mah",pick(460,495,ex,15,1));setVal("f_cilt",pick(668,692,ex,15));setVal("f_sira",pick(762,785,ex,15));
+    $("f_olum").value=od;setVal("f_olumT",ot);olumTog();
+    $("pdfZone").classList.add("ok");$("c1").classList.add("done");
+    status("pdfSt","✓ "+file.name+" okundu, bilgileri kontrol et",1);toast("PDF okundu");updPrev();
+  }catch(e){status("pdfSt","✗ "+e.message);toast(e.message,1)}
+}
+
+/* Excel */
+var exRows=null,maliks=[],S={};
+var num=function(v){v=String(v==null?"":v).trim();return/^-?\d+(\.0+)?$/.test(v)?String(parseInt(v,10)):v};
+function handleEx(file){
+  if(!file)return;status("exSt","Okunuyor…",1);
+  var r=new FileReader();
+  r.onload=function(e){
+    try{
+      var wb=XLSX.read(e.target.result,{type:"array"});
+      var all=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,defval:"",raw:false});
+      var hi=all.findIndex(function(row){var h=row.map(function(c){return String(c).trim()});return h.indexOf("TCKimlikNo")>=0&&h.indexOf("Zemin Hisse Maliği")>=0});
+      if(hi<0)throw new Error("“TCKimlikNo” ve “Zemin Hisse Maliği” sütunları bulunamadı");
+      var hd=all[hi].map(function(h){return String(h).trim()});
+      exRows=all.slice(hi+1).map(function(row){var o={};hd.forEach(function(h,i){if(h)o[h]=String(row[i]==null?"":row[i]).trim()});o.TCKimlikNo=num(o.TCKimlikNo);return o}).filter(function(o){return o.TCKimlikNo&&o["Zemin Hisse Maliği"]});
+      if(!exRows.length)throw new Error("Excel’de malik satırı bulunamadı");
+      exRows.forEach(function(o,i){o._i=i});S={};
+      var seen={};maliks=[];
+      exRows.forEach(function(o){var k=o.TCKimlikNo+"|"+o["Zemin Hisse Maliği"];if(!seen[k]&&o.TCKimlikNo!=="0"){seen[k]=1;maliks.push({tc:o.TCKimlikNo,ad:o["Zemin Hisse Maliği"]})}});
+      $("malik").innerHTML=(maliks.length>1?'<option value="">— Malik seçiniz —</option>':"")+maliks.map(function(m){return'<option value="'+esc(m.tc)+'">'+esc(m.tc)+" — "+esc(m.ad)+"</option>"}).join("");
+      $("malikW").hidden=!maliks.length;
+      var cols=["Taşınmazın Mahallesi","Ada","Parsel","Taşınmazın Cinsi","Zemin Hisse Maliği"].filter(function(c){return hd.indexOf(c)>=0});
+      $("exPrev").innerHTML='<div class="tbl"><table><thead><tr>'+cols.map(function(c){return"<th>"+esc(c)+"</th>"}).join("")+"</tr></thead><tbody>"+exRows.slice(0,5).map(function(o){return"<tr>"+cols.map(function(c){return"<td>"+esc(o[c]||"—")+"</td>"}).join("")+"</tr>"}).join("")+'</tbody></table><div class="foot">İlk '+Math.min(5,exRows.length)+" / toplam "+exRows.length+" satır</div></div>";
+      $("exZone").classList.add("ok");$("c2").classList.add("done");
+      status("exSt","✓ "+file.name+" · "+exRows.length+" taşınmaz, "+maliks.length+" malik",1);toast("Excel okundu");
+      renderParcels();updPrev();
+    }catch(err){exRows=null;status("exSt","✗ "+err.message);toast(err.message,1)}
+  };
+  r.readAsArrayBuffer(file);
+}
+
+/* Yardımcılar */
+var fmtAP=function(a,p){a=num(a);p=num(p);var A=a&&a!=="0"?a:"",P=p&&p!=="0"?p:"";return A&&P?A+"/"+P:A||P};
+var fmtH=function(p,d){p=num(p);d=num(d);return p&&d?p+"/"+d:""};
+var slug=function(s){return String(s).replace(/[^\p{L}\p{N}]+/gu,"_").replace(/^_|_$/g,"")};
+function sfx(name,kind){ /* Türkçe ek: a/e (yönelme), da/de (ayrılma) */
+  var w=String(name).trim().split(/\s+/).pop().toLocaleLowerCase("tr"),V="aıoueiöü",lv="",i;
+  if(!w)return"";
+  for(i=w.length-1;i>=0;i--)if(V.indexOf(w[i])>=0){lv=w[i];break}
+  var back="aıou".indexOf(lv)>=0,endV=V.indexOf(w[w.length-1])>=0;
+  if(kind==="dat")return"’"+(endV?"y":"")+(back?"a":"e");
+  return"’"+("fstkçşhp".indexOf(w[w.length-1])>=0?"t":"d")+(back?"a":"e")+"n";
+}
+function selRows(){
+  if(!exRows)return[];
+  var sel=$("malik").value;if(maliks.length>1&&!sel)return[];
+  var key=sel||(maliks[0]&&maliks[0].tc)||g("f_tc");
+  return exRows.filter(function(r){return r.TCKimlikNo===key});
+}
+function F(){var f={};["ad","baba","anne","dogum","tc","il","ilce","mah","cilt","sira","cins","olum","olumT"].forEach(function(k){f[k]=g("f_"+k)});
+  f.od=f.olum;f.ot=f.olumT;f.tapuD=g("tapuDog");f.sig=[g("s_m"),g("s_a1"),g("s_a2")];f.adv=$("mAdv").classList.contains("on");return f}
+
+/* Gelişmiş modül */
+var KEYS=[["ad","Ad / soyad farklı"],["baba","Baba adı farklı"],["anne","Anne adı farklı"],["dogum","Doğum tarihi / yaş farklı"],["tc","T.C. kimlik no eksik/hatalı"]];
+var LBL={ad:"ad-soyad bilgisi",baba:"baba adı",anne:"anne adı",dogum:"doğum tarihi",tc:"T.C. kimlik numarası"};
+function st(i){if(!S[i]){S[i]={inc:1,note:"",k:{}};KEYS.forEach(function(k){S[i].k[k[0]]={on:0,v:""}})}return S[i]}
+var cnt=function(s){return KEYS.filter(function(k){return s.k[k[0]].on}).length+(s.note?1:0)};
+function renderParcels(){
+  var rows=selRows();
+  $("parcels").innerHTML=rows.length?rows.map(function(r){
+    var s=st(r._i),ap=fmtAP(r.Ada,r.Parsel),n=cnt(s);
+    return'<div class="pc'+(s.inc?"":" off")+'" data-i="'+r._i+'"><div class="ph"><input type="checkbox" data-a="inc" aria-label="Dahil et"'+(s.inc?" checked":"")+'><div class="pt"><b>'+esc(r["Taşınmazın Mahallesi"]||"—")+" · "+esc(ap||"—")+"</b><small>"+esc(r["Taşınmazın Cinsi"]||"")+" "+esc(fmtH(r.Pay,r.Payda))+'</small></div><span class="bd'+(n?" has":"")+'">'+(n?n+" husus":"Genel")+'</span><button class="tg" data-a="open">Düzenle</button></div><div class="pb" hidden>'+
+      KEYS.map(function(k){var o=s.k[k[0]];return'<div class="chip"><label class="c"><input type="checkbox" data-a="on" data-k="'+k[0]+'"'+(o.on?" checked":"")+"> "+k[1]+'</label><input type="text" data-a="v" data-k="'+k[0]+'" placeholder="Tapuda yazılı hali'+(k[0]==="tc"?" (boşsa: eksik)":"")+'" value="'+esc(o.v)+'"'+(o.on?"":" hidden")+"></div>"}).join("")+
+      '<input type="text" data-a="note" placeholder="Ek açıklama (isteğe bağlı)" value="'+esc(s.note)+'"><button class="sm" data-a="copy">Bu seçimi tüm parsellere uygula</button></div></div>'}).join(""):'<p class="hint">Önce Excel yükle ve malik seç.</p>';
+}
+$("parcels").addEventListener("click",function(e){
+  var a=e.target.dataset.a,pc=e.target.closest(".pc");if(!pc)return;
+  if(a==="open"){var b=pc.querySelector(".pb");b.hidden=!b.hidden;e.target.textContent=b.hidden?"Düzenle":"Kapat"}
+  if(a==="copy"){var src=st(pc.dataset.i);selRows().forEach(function(r){var d=st(r._i);d.note=src.note;KEYS.forEach(function(k){d.k[k[0]]={on:src.k[k[0]].on,v:src.k[k[0]].v}})});
+    var open=[].map.call($("parcels").querySelectorAll(".pb"),function(x){return!x.hidden});renderParcels();
+    [].forEach.call($("parcels").querySelectorAll(".pb"),function(x,i){if(open[i]){x.hidden=false;x.parentNode.querySelector('[data-a="open"]').textContent="Kapat"}});updPrev();toast("Seçim tüm parsellere uygulandı")}
+});
+$("parcels").addEventListener("input",function(e){
+  var el=e.target,a=el.dataset.a,pc=el.closest(".pc");if(!pc||!a||a==="open"||a==="copy")return;
+  var s=st(pc.dataset.i),k=el.dataset.k;
+  if(a==="inc"){s.inc=el.checked?1:0;pc.classList.toggle("off",!s.inc)}
+  if(a==="on"){var o=s.k[k];o.on=el.checked?1:0;var t=el.closest(".chip").querySelector('input[type=text]');t.hidden=!o.on;
+    if(o.on&&!o.v&&k==="ad"){var r=exRows[pc.dataset.i];o.v=r["Zemin Hisse Maliği"];t.value=o.v}
+    if(o.on&&!o.v&&k==="dogum"&&g("tapuDog")){o.v=g("tapuDog");t.value=o.v}
+    if(o.on)t.focus()}
+  if(a==="v")s.k[k].v=el.value.trim();
+  if(a==="note")s.note=el.value.trim();
+  var n=cnt(s),bd=pc.querySelector(".bd");bd.textContent=n?n+" husus":"Genel";bd.classList.toggle("has",!!n);
+  updPrev();
+});
+
+/* Metin üretimi */
+function paragraphs(f,rows,adv){
+  var P=[],dead=f.od==="Ölü",ev=f.cins==="Kadın"?"Kızı":"Oğlu",ev2=ev.toLocaleLowerCase("tr"),parents=[f.baba,f.anne].filter(Boolean);
+  P.push({t:"Kadastro/Tapulama hizmetleri sonucunda kayden tespiti kesinleşip kütük, pafta ve diğer kanıtlayıcı belgeleri Tapu Sicil Müdürlüğüne devredilen yukarıdaki taşınmazlara ait hataların, tahdit ve tespit işlemleri sırasında Muhtar ve bilirkişilerin beyanlarına istinaden tescil edildiği, yaptığımız gözlemlerden anlaşılmıştır."});
+  if(adv){
+    P.push({t:"Yukarıda belirtilen taşınmazlar, nüfus kayıt örneği çıkartılan "+f.ad+", "+f.baba+" "+ev+" adına kayıtlı olup, taşınmazlara ilişkin tespit edilen eksik/hatalı hususlar aşağıda belirtilmiştir:"});
+    var truth={ad:f.ad,baba:f.baba,anne:f.anne,dogum:f.dogum,tc:f.tc};
+    rows.forEach(function(r,n){
+      var s=st(r._i),ph=KEYS.filter(function(k){return s.k[k[0]].on}).map(function(k){var o=s.k[k[0]];
+        return LBL[k[0]]+(o.v?" “"+o.v+"” şeklinde yazılı olup":" eksik olup")+" doğrusu “"+(truth[k[0]]||"…")+"” olmalıdır"});
+      if(s.note)ph.push(s.note.replace(/[.\s]+$/,""));
+      var ap=fmtAP(r.Ada,r.Parsel),cins=r["Taşınmazın Cinsi"];
+      P.push({li:1,t:(n+1)+") "+(r["Taşınmazın Mahallesi"]||"")+" "+(ap?ap+" ada/parsel sayılı":"")+(cins?" ("+cins+")":"")+" taşınmazın tapu kaydında "+(ph.length?ph.join("; "):"kimlik bilgileri eksik/hatalı olarak tescil edilmiştir")+"."});
+    });
+  }else{
+    P.push({t:"Yukarıda belirtilen taşınmazlar nüfus kayıt örneği çıkartılan "+f.ad+", "+f.baba+" "+ev+" adına kayıtlı olup, taşınmazlar eksik/hatalı kimlik bilgileri ile tespit ve tescil edilmiştir."});
+  }
+  var son=(adv?"Yukarıda belirtilen taşınmazların tamamının":"Yukarıdaki taşınmazlar Kadastro/Tapulama hizmetleri sonucunda edinilmiş olup, kayıtlarda "+f.dogum+" doğumlu "+f.ad+" adıyla, eksik/hatalı kimlik bilgileri ile tescil edilmiş olsa da, taşınmazların")+
+    (parents.length?", "+(f.baba&&f.anne?f.baba+" ve "+f.anne+sfx(f.anne,"abl"):parents[0]+sfx(parents[0],"abl"))+" olma":"")+", "+f.dogum+" doğumlu, "+f.tc+" T.C. kimlik numaralı "+f.ad+sfx(f.ad,"dat")+" ait olduğunu"+
+    (dead?", adı geçenin "+f.ot+" tarihinde vefat ettiğini, vefatına kadar malik sıfatıyla zilyet ve tasarrufunda bulunduğunu, ölümünden sonra ise halen mirasçılarının zilyet ve tasarrufunda olduğunu":"")+";";
+  P.push({t:son});
+  P.push({t:"Yapılacak düzeltme işleminde doğabilecek her türlü hukuki ve cezai maddi sorumluluğun aşağıda adı ve unvanları yazılı bizlere ait olacağını bildirir, işbu ilmühaber ilgilisinin isteği üzerine tarafımızdan düzenlenerek okunup imza altına alınmıştır."});
+  return P;
+}
+function usable(){return selRows().filter(function(r){return st(r._i).inc})}
+function updPrev(){
+  var rows=usable(),f=F();
+  if(!rows.length){$("prev").innerHTML="<p>Excel yükleyip malik seçince metin burada görünür.</p>";return}
+  $("prev").innerHTML=paragraphs(f,rows,f.adv).map(function(p){return'<p class="'+(p.li?"li":"")+'">'+esc(p.t)+"</p>"}).join("");
+}
+function setMode(adv){
+  $("mAdv").classList.toggle("on",adv);$("mGen").classList.toggle("on",!adv);$("adv").hidden=!adv;
+  $("mHint").hidden=adv;if(adv)renderParcels();updPrev();
+}
+$("mGen").onclick=function(){setMode(false)};$("mAdv").onclick=function(){setMode(true)};
+$("malik").onchange=function(){renderParcels();updPrev()};
+document.querySelectorAll("#c1 input,#c1 select,#tapuDog").forEach(function(el){el.addEventListener("input",updPrev)});
+
+/* Word */
+async function buildDoc(rows,f){
+  var D=docx,FN="Times New Roman",W=D.WidthType.PERCENTAGE;
+  var run=function(t,b,s){return new D.TextRun({text:String(t||""),bold:!!b,size:s,font:FN})};
+  var P=function(r,o){return new D.Paragraph(Object.assign({children:r},o||{}))};
+  var C=function(r,sb){return P(r,{alignment:D.AlignmentType.CENTER,spacing:{before:sb||0}})};
+  var line=function(none){var s={style:none?D.BorderStyle.NONE:D.BorderStyle.SINGLE,size:none?0:4,color:"000000"};return{top:s,bottom:s,left:s,right:s}};
+  var cell=function(ch,o){return new D.TableCell(Object.assign({children:ch},o||{}))};
+  var head=function(t,s){return cell([P([run(t,1,s)])],{shading:{type:D.ShadingType.CLEAR,fill:"F2F2F2"}})};
+  var dead=f.od==="Ölü",ch=[];
+  var photo=dead?["MALİK","ÖLÜDÜR."]:["Maliğin Fotoğrafı Eklenip;","Muhtarlık Mühürü","Basılacak"];
+  ch.push(new D.Table({width:{size:100,type:W},rows:[new D.TableRow({height:{value:2257,rule:"exact"},children:[
+    cell([P([]),C([run("İ L M Ü H A B E R",1,40)],100)],{width:{size:84,type:W},borders:line(1)}),
+    cell(photo.map(function(t){return C([run(t,1,20)])}),{width:{size:16,type:W},borders:line(0),verticalAlign:D.VerticalAlign.CENTER})]})]}));
+  ch.push(C([run("NÜFUS     KAYIT    ÖRNEĞİ",1,22)],80));
+  var nH=["Adı ve Soyadı","Baba adı","Ana Adı","Doğumu","İli/ilçesi/mahallesi/Cilt/Hane No"];
+  var nV=[f.ad,f.baba,f.anne,f.dogum,[f.il,f.ilce,f.mah,f.cilt,f.sira].filter(Boolean).join("/")];
+  ch.push(new D.Table({width:{size:100,type:W},rows:[
+    new D.TableRow({children:nH.map(function(h){return head(h,18)})}),
+    new D.TableRow({children:nV.map(function(v){return cell([P([run(v,0,18)])])})}),
+    new D.TableRow({children:[cell([P([run("",0,18)])],{columnSpan:5})]}),
+    new D.TableRow({children:[cell([P([run("T.C.: ",1,18),run(f.tc,0,18)])],{columnSpan:4}),cell([P(dead?[run("Ölüm tarihi: ",1,18),run(f.ot,0,18)]:[run("",0,18)])])]})]}));
+  ch.push(C([run("TAPU  KAYIT ÖRNEĞİ",1,22)],80));
+  var t=function(v){return cell([P([run(v,0,16)])])};
+  ch.push(new D.Table({width:{size:100,type:W},rows:[new D.TableRow({children:["KÖYÜ","ADA/PARSEL","MİKTARI","HİSSE","Cinsi","MALİK","Doğum Tarihi"].map(function(h){return head(h,16)})})].concat(rows.map(function(r){
+    return new D.TableRow({children:[t(r["Taşınmazın Mahallesi"]),t(fmtAP(r.Ada,r.Parsel)),t(r["Hisse Karşılığı Alan"]?r["Hisse Karşılığı Alan"]+" m²":""),t(fmtH(r.Pay,r.Payda)),t(r["Taşınmazın Cinsi"]),t(r["Zemin Hisse Maliği"]),t(f.tapuD)]})}))}));
+  paragraphs(f,rows,f.adv).forEach(function(p,i){
+    ch.push(P([run(p.t,0,21)],{alignment:D.AlignmentType.JUSTIFIED,spacing:{before:i?100:200,line:276},indent:p.li?{left:567,hanging:284}:{firstLine:567}}));
+  });
+  var sg=function(a,n,b){return cell([C([run(a,1,20)]),C([run("",0,20)],420),C([run(n,0,20)]),C([run(b||"",0,18)],60)],{borders:line(1)})};
+  ch.push(new D.Table({width:{size:100,type:W},rows:[new D.TableRow({children:[sg("Muhtar",f.sig[0]),sg("Aza",f.sig[1]),sg("Aza",f.sig[2]),sg("Kaymakamlık İmza Onayı","","......../..../20...")]})]}));
+  return D.Packer.toBlob(new D.Document({sections:[{properties:{page:{margin:{top:340,bottom:340,left:720,right:720}}},children:ch}]}));
+}
+
+var outputs=[];
+async function save(o){
+  try{var c=window.claude&&await window.claude.use("downloads");if(c){await c.save({filename:o.name,data:o.blob});return}}catch(e){if(e&&e.code==="declined")return}
+  saveAs(o.blob,o.name);
+}
+$("gen").onclick=async function(){
+  var f=F();
+  if(!exRows)return toast("Önce Excel dosyasını yükle",1);
+  if(!f.ad)return toast("Ad Soyad boş olamaz",1);
+  if(!/^\d{11}$/.test(f.tc))return toast("T.C. kimlik no 11 haneli olmalı",1);
+  if(f.od==="Ölü"&&!f.ot)return toast("Ölüm tarihini gir",1);
+  if(maliks.length>1&&!$("malik").value)return toast("Listeden bir malik seç",1);
+  var rows=usable();if(!rows.length)return toast("Dahil edilmiş taşınmaz yok",1);
+  var by={};rows.forEach(function(r){var m=r["Taşınmazın Mahallesi"]||"Genel";(by[m]=by[m]||[]).push(r)});
+  var b=$("gen");b.disabled=true;b.textContent="Oluşturuluyor…";
+  try{
+    outputs=[];
+    for(var m in by)outputs.push({blob:await buildDoc(by[m],f),name:[slug(f.ad)||"malik",f.tc,slug(m),"ilmuhaber"].join("_")+".docx"});
+    $("files").innerHTML=outputs.map(function(o,i){return'<div class="file"><span>'+esc(o.name)+'</span><button data-i="'+i+'">İndir</button></div>'}).join("");
+    $("all").hidden=outputs.length<2;$("c3").classList.add("done");toast(outputs.length+" belge hazır");
+  }catch(e){console.error(e);toast("Hata: "+e.message,1)}
+  b.disabled=false;b.textContent="İlmühaber oluştur";
+};
+$("files").onclick=function(e){var i=e.target.dataset&&e.target.dataset.i;if(i!=null)save(outputs[i])};
+$("all").onclick=async function(){for(var i=0;i<outputs.length;i++){await save(outputs[i]);await new Promise(function(r){setTimeout(r,500)})}};
+</script>
+</body>
+</html>
