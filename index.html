@@ -569,8 +569,16 @@ async function handlePDF(file){
   }catch(e){msg("pdfSt","err","✗ "+e.message);toast(e.message,1)}
 }
 function cross(){ /* PDF T.C. ile Excel malikini eşleştir */
-  if(!exRows||!maliks.length)return;const tc=g("f_tc"),ad=nk(g("f_ad")),m=maliks.find(x=>x.tc&&x.tc===tc)||maliks.find(x=>ad&&nk(x.ad)===ad);
-  if(m){$("malik").value=m.k;renderParcels()}else if((tcOk(tc)||ad)&&maliks.length>0)toast("Uyarı: PDF’deki kişi Excel’deki hiçbir malikle eşleşmiyor",1);
+  if(!exRows||!maliks.length)return;const tc=g("f_tc"),ad=nk(g("f_ad")),baba=nk(g("f_baba"));
+  let m=maliks.find(x=>x.tc&&x.tc===tc),ayni=[];
+  if(!m&&ad){
+    ayni=maliks.filter(x=>nk(tapuSplit(x.ad).ad)===ad); /* ":" öncesi */
+    if(ayni.length>1){const b=ayni.filter(x=>nk(tapuSplit(x.ad).baba)===baba);if(b.length)ayni=b}
+    if(ayni.length===1)m=ayni[0];
+  }
+  if(m){$("malik").value=m.k;renderParcels()}
+  else if(ayni.length>1)toast("Uyarı: Aynı adda birden fazla malik var, listeden seçin",1);
+  else if(tcOk(tc)||ad)toast("Uyarı: PDF’deki kişi Excel’deki hiçbir malikle eşleşmiyor",1);
 }
 
 /* ---------- Excel ---------- */
