@@ -1,0 +1,27 @@
+/* Uzun metin kâğıttan taşmasın */
+.paper{min-height:auto;overflow-wrap:anywhere}
+.paper .pt-t{width:100%;margin:0 0 1.2cqw;font-size:1.4cqw;text-align:left}
+.paper .pt-t th,.paper .pt-t td{border:1px solid #000;padding:.3cqw .6cqw;white-space:normal;color:#111;background:none;font:inherit}
+.paper .pt-t th{font-weight:700;background:#ededed}
+.paper .bolum{text-align:center;font-weight:700;letter-spacing:.1em;border-bottom:1px solid #000;margin:1.4cqw 0 .8cqw}
+.paper .pt-t{table-layout:fixed;border-collapse:collapse}
+.paper .pt-t th{text-align:center}
+.paper .imza{display:grid;grid-template-columns:repeat(4,1fr);gap:1cqw;text-align:center;margin-top:3cqw}
+/* ── Sıfırla düğmesi ── */
+#c0 .hd>div:nth-child(2){min-width:0}
+#sifirla{margin-left:auto;flex:none;align-self:flex-start;display:inline-flex;align-items:center;gap:8px;height:42px;padding:0 18px 0 15px;border:0;border-radius:99px;background:linear-gradient(135deg,#C81E3A,#E8465A);color:#fff;font:700 .86rem var(--sans);box-shadow:0 10px 22px -8px rgba(200,30,58,.75),inset 0 1px 0 rgba(255,255,255,.35);cursor:pointer;transition:transform .2s,box-shadow .2s,background .2s}
+#sifirla:hover{transform:translateY(-2px);box-shadow:0 14px 28px -8px rgba(200,30,58,.85),inset 0 1px 0 rgba(255,255,255,.35)}
+#sifirla:active{transform:scale(.96)}
+#sifirla svg{transition:transform .45s var(--ease)}
+#sifirla:hover svg{transform:rotate(-360deg)}
+#sifirla[data-emin]{background:#8E0F26;box-shadow:0 0 0 4px rgba(232,70,90,.35)}
+@media(max-width:480px){#c0 .hd{flex-wrap:wrap}#sifirla{width:100%;justify-content:center}}
+.dock .btn+.btn{margin-left:-6px}
+@media(max-width:560px){.dock{gap:10px}.dock-t,.dock .ring{display:none}.dock .btn{flex:1;padding:0 10px}}
+
+/* ── Önizleme araçları ve indirme düğmeleri ── */
+.araclar{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+.arac{display:flex;align-items:center;justify-content:center;gap:9px;height:46px;border-radius:14px;border:1px solid rgba(var(--aRgb),.28);background:var(--surface);color:var(--accent);font:700 .86rem var(--sans);box-shadow:0 6px 16px -10px rgba(var(--aRgb),.6),var(--rim);transition:transform .2s,background .2s,color .2s,box-shadow .2s}
+.arac:hover{background:linear-gradient(135deg,var(--btn1),var(--btn2));color:var(--on-accent);transform:translateY(-2px);box-shadow:0 12px 22px -10px rgba(var(--aRgb),.85)}
+.arac:active{transform:scale(.97)}
+#pdf2{background:linear-gradient(135deg,#B8172F,#E2485A);color:#fff;animation:none}
