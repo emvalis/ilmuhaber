@@ -1,0 +1,38 @@
+/* ── Yerleşim: solda form, sağda önizleme ── */
+.hero{padding:14px 0;justify-content:center;animation:none}
+.hero>div{display:none}
+.hero .steps{max-width:100%;overflow-x:auto}
+
+@media screen and (min-width:1000px){
+  .lay{grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:24px;align-items:start}
+
+  aside{display:flex;flex-direction:column;gap:12px;position:sticky;top:96px;height:calc(100dvh - 108px);max-height:none;overflow:hidden;margin:0;padding:0 0 84px}
+  aside>section{margin:0}
+  aside>section:last-child{order:-1;flex:1;min-height:0;display:flex;flex-direction:column;padding:16px}
+  aside .pv-head{margin-bottom:10px}
+  aside .araclar{margin-bottom:10px}
+  aside .sheet{flex:1;min-height:0;overflow:auto;scrollbar-width:thin;border-radius:6px}
+  aside .paper,aside .paper:hover{transform:none;box-shadow:none}
+
+  /* indirme çubuğu önizlemenin altında */
+  .dock{--kenar:clamp(14px,3vw,40px);left:auto;transform:none;right:max(var(--kenar),calc((100% - 1560px)/2 + var(--kenar)));width:calc((min(100%,1560px) - 2*var(--kenar) - 24px)*1.1/2.1);bottom:calc(12px + env(safe-area-inset-bottom,0px));justify-content:flex-end}
+}
+@media(min-width:1000px) and (max-width:1399px){.dock-t{visibility:hidden}}
+
+/* hazırlık yüzdesi alt çubukta; bu kart yalnızca indirilen dosyalar varken görünür */
+aside>section:first-child:not(:has(.file)){display:none}
+aside>section:first-child :is(.hd,.meter,.ck){display:none}
+aside>section:first-child{padding:12px 16px;flex:none;max-height:30%;overflow:auto}
+aside>section:first-child .files{margin:0}
+
+/* ── Nüfus bilgileri: sıkı (Excel benzeri) görünüm ── */
+#c1 .g{gap:8px 10px;grid-template-columns:repeat(2,minmax(0,1fr))}
+#c1 .g label{font-size:.72rem;margin-bottom:2px}
+#c1 .g :is(input,select){height:34px;min-height:34px;padding-top:0;padding-bottom:0;padding-left:8px;padding-right:4px;font-size:.82rem;border-radius:9px}
+#c1 .g select{padding-right:26px}
+#c1 .dz{min-height:0;padding:12px;gap:4px}
+#c1 .dz i{width:38px;height:38px;margin:0 auto}
+@media(min-width:600px){
+  #c1 .g{grid-template-columns:repeat(4,minmax(0,1fr))}
+  #c1 .g .f{grid-column:span 2}
+}
